@@ -1,5 +1,6 @@
 import sys
-from src.parsing import parse
+from src.parsing import parse, validate
+from src.pathfinding import Pathfinding
 
 
 def read_file(path: str) -> list[str]:
@@ -17,8 +18,16 @@ def main() -> None:
     if not file_path.endswith(".txt"):
         print("Error: The file must be a .txt file.")
         sys.exit(1)
+
     lines = read_file(file_path)
-    parse(lines)
+    zones, connections, nb_drones = parse(lines)
+    start_zone, end_zone = validate(zones, nb_drones)
+    assert nb_drones is not None
+
+    pathfinding = Pathfinding(zones, connections, nb_drones, start_zone,
+                              end_zone)
+    pathfinding._build_departure_queue()
+    pathfinding.assign_paths()
 
 
 if __name__ == "__main__":
