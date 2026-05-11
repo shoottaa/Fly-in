@@ -1,73 +1,81 @@
+from src.graph import Graph
 import heapq
-from src.parsing import Connection, Zone
-
-COST = {
-    "normal": 1,
-    "restricted": 2,
-    "priority": 1,
-}
 
 
-class Drone:
-    def __init__(self, drone_id: int, start: Zone) -> None:
-        self.id = drone_id
-        self.current_zone: Zone = start
-        self.path: list[Zone] = []
-        self.arrived: bool = False
+class PathFinding:
+    """Dijkstra-based pathfinder over a Graph."""
 
+    def __init__(self, graph: Graph) -> None:
+        """Initialize with a Graph instance.
 
-class Pathfinding:
-    def __init__(
-        self,
-        zones: dict[str, Zone],
-        connections: list[Connection],
-        nb_drones: int,
-        start: Zone,
-        end: Zone,
-    ) -> None:
-        self.zones = zones
-        self.connections = connections
-        self.nb_drones = nb_drones
-        self.start = start
-        self.end = end
-        self.drones: list[Drone] = [
-            Drone(i, start) for i in range(1, nb_drones + 1)
-        ]
-        self.queue: list[tuple[int, Drone]] = []
-        self.graph = self._build_graph()
+        Args:
+            graph: Navigation graph to search.
+        """
+        self.graph = graph
 
-    def _build_departure_queue(self) -> None:
-        for drone in self.drones:
-            heapq.heappush(self.queue, (drone.id, drone))
+    def find_path(self, start: str, end: str) -> list[str] | None:
+        """Find shortest path from start to end using Dijkstra.
 
-    def _build_graph(self) -> dict[str, list[tuple[str, int]]]:
-        graph: dict[str, list[tuple[str, int]]] = {
-            zone_name: []for zone_name in self.zones
+        Blocked zones are skipped. Restricted zones cost 2.
+
+        Args:
+            start: Starting zone name.
+            end: Destination zone name.
+
+        Returns:
+            Ordered list of zone names from start to end,
+            or None if no path exists.
+        """
+        dist = {zone: float('inf') for zone in self.graph.zones}
+        dist[start] = 0
+        previous: dict[str, str | None] = {
+            zone: None for zone in self.graph.zones
         }
-        for conn in self.connections:
-            cost = COST[self.zones[conn.b].zone_type]
-            graph[conn.a].append((conn.b, cost))
-            cost = COST[self.zones[conn.a].zone_type]
-            graph[conn.b].append((conn.a, cost))
-        return graph
+        heap: list[tuple[int, str]] = [(0, start)]
+        visited: set[str] = set()
 
-    def dijkstra(self, start: Zone, end: Zone) -> list[Zone]:
-        queue = [(0, start.name, [start])]
-        visited = set()
-        while queue:
-            cost, current_name, path = heapq.heappop(queue)
-            if current_name in visited:
+        while heap:
+            current_dist, current_zone = heapq.heappop(heap)
+            if current_zone in visited:
                 continue
-            visited.add(current_name)
-            if current_name == end.name:
-                return path
-            for neighbor_name, neighbor_cost in self.graph[current_name]:
-                if neighbor_name not in visited:
-                    heapq.heappush(queue, (cost + neighbor_cost, neighbor_name,
-                                           path + [self.zones[neighbor_name]]))
-        return []
+            visited.add(current_zone)
 
-    def assign_paths(self) -> None:
-        path = self.dijkstra(self.start, self.end)
-        for drone in self.drones:
-            drone.path = path
+            if current_zone == end:
+                path = []
+                node: str | None = end
+                while node is not None:
+                    path.append(node)
+                    node = previous[node]
+                return list(reversed(path))
+
+            for neighbor in self.graph.get_neighbors(current_zone):
+                if neighbor in visited:
+                    continue
+                neighbor_zone = self.graph.get_zone(neighbor)
+                if (neighbor_zone is None
+                        or neighbor_zone.zone_type == "blocked"):
+                    continue
+                try:
+                    cost = self.graph.get_movement_cost(neighbor)
+                except ValueError:
+                    continue
+                new_dist = current_dist + cost
+                if new_dist < dist[neighbor]:
+                    dist[neighbor] = new_dist
+                    previous[neighbor] = current_zone
+                    heapq.heappush(heap, (new_dist, neighbor))
+        return None
+
+    def get_path_cost(self, path: list[str]) -> int:
+        """Compute total movement cost for a given path.
+
+        Args:
+            path: Ordered list of zone names.
+
+        Returns:
+            Sum of movement costs for all zones after the first.
+        """
+        total_cost = 0
+        for zone_name in path[1:]:
+            total_cost += self.graph.get_movement_cost(zone_name)
+        return total_cost
