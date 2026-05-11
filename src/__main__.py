@@ -1,9 +1,10 @@
-import sys
 from src.parsing import parse, validate
 from src.graph import Graph
 from src.pathfinding import PathFinding
 from src.simulation import Simulation
 from src.output import print_coloured
+import argparse
+import sys
 
 
 def read_file(path: str) -> list[str]:
@@ -14,11 +15,10 @@ def read_file(path: str) -> list[str]:
 
 def main() -> None:
     """Main entry point for the drone routing simulator."""
-    if len(sys.argv) != 2:
-        print("Usage: python main.py <map_file>")
-        sys.exit(1)
-
-    file_path = sys.argv[1]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("map", help="Path to the input .txt map file")
+    args = parser.parse_args()
+    file_path = args.map
 
     if not file_path.endswith(".txt"):
         print("Error: The file must be a .txt file.")
