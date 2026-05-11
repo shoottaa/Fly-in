@@ -75,7 +75,7 @@ class Simulation:
         """
         moves = []
         zone_arrivals: dict[str, int] = {}
-        conn_usage: dict[frozenset[str], int] = {}
+        conn_usage: dict[str, int] = {}
 
         for drone in self.drones:
             if drone.done:
@@ -102,7 +102,7 @@ class Simulation:
             next_zone = drone.path[drone.path_index + 1]
             zone_obj = self.graph.get_zone(next_zone)
             conn = self.graph.get_connection(drone.current_zone, next_zone)
-            conn_key = frozenset({drone.current_zone, next_zone})
+            conn_key = "-".join(sorted([drone.current_zone, next_zone]))
             current_in_zone = sum(
                 1 for d in self.drones
                 if d.current_zone == next_zone
