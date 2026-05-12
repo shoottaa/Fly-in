@@ -48,7 +48,14 @@ class PathFinding:
                     node = previous[node]
                 return list(reversed(path))
 
-            for neighbor in self.graph.get_neighbors(current_zone):
+            neighbors = sorted(
+                self.graph.get_neighbors(current_zone),
+                key=lambda n: 0 if (
+                    (z := self.graph.get_zone(n))
+                    and z.zone_type == "priority"
+                ) else 1
+            )
+            for neighbor in neighbors:
                 if neighbor in visited:
                     continue
                 neighbor_zone = self.graph.get_zone(neighbor)
