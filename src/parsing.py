@@ -1,4 +1,4 @@
-VALID_TYPES = {"normal", "blocked", "restricted", "priority"}
+VALID_TYPES = {"normal", "restricted", "priority"}
 
 
 class Zone:
